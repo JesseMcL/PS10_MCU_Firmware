@@ -216,8 +216,16 @@ number:
   - platform: ld2410
     ld2410_id: radar
     timeout: { id: radar_timeout, internal: true }
-    max_move_distance_gate: { id: radar_max_move_gate, internal: true }
-    max_still_distance_gate: { id: radar_max_still_gate, internal: true }
+    max_move_distance_gate:
+      id: radar_max_move_gate
+      internal: true
+      on_value:
+        - lambda: id(radar_moving_range).publish_state(x * 75);
+    max_still_distance_gate:
+      id: radar_max_still_gate
+      internal: true
+      on_value:
+        - lambda: id(radar_still_range).publish_state(x * 75);
     g0:
       move_threshold: { id: tm0, internal: true }
       still_threshold: { id: ts0, internal: true }
@@ -247,6 +255,7 @@ number:
       still_threshold: { id: ts8, internal: true }
   # Detection range, in cm: the farthest gate that counts for moving and
   # for still targets (gates are 75 cm at the radar's default resolution).
+  # They show what the radar last reported, and change only when it does.
   - platform: template
     id: radar_moving_range
     name: Moving range
@@ -256,10 +265,6 @@ number:
     min_value: 150
     max_value: 600
     step: 75
-    update_interval: 2s
-    lambda: |-
-      if (!id(radar_max_move_gate).has_state()) return {};
-      return id(radar_max_move_gate).state * 75;
     set_action:
       - lambda: |-
           id(radar_max_move_gate).publish_state(std::clamp<long>(std::lround(x / 75), 2, 8));
@@ -273,10 +278,6 @@ number:
     min_value: 150
     max_value: 600
     step: 75
-    update_interval: 2s
-    lambda: |-
-      if (!id(radar_max_still_gate).has_state()) return {};
-      return id(radar_max_still_gate).state * 75;
     set_action:
       - lambda: |-
           id(radar_max_still_gate).publish_state(std::clamp<long>(std::lround(x / 75), 2, 8));
