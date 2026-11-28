@@ -29,6 +29,9 @@ substitutions:
   uart_id: mcu_uart
   gates_js: ps10-gates.js
 
+esphome:
+  min_version: 2026.11.0   # ld2410 set_gate_threshold() takes the gate's number
+
 external_components:
   - source: github://JesseMcL/esphome_virtual_uart@main
     components: [virtual_uart]
@@ -425,7 +428,9 @@ script:
       - repeat:
           count: 9
           then:
-            - lambda: id(radar).set_gate_threshold(iteration);   # also reads them back
+            - lambda: |-
+                number::Number *tm[9] = {id(tm0), id(tm1), id(tm2), id(tm3), id(tm4), id(tm5), id(tm6), id(tm7), id(tm8)};
+                id(radar).set_gate_threshold(tm[iteration]);   // either of the gate's numbers; also reads them back
             - delay: 1s
       - lambda: |-
           ESP_LOGI("ps10_gates", "C done");
@@ -454,7 +459,7 @@ api:
                         number::Number *tm[9] = {id(tm0), id(tm1), id(tm2), id(tm3), id(tm4), id(tm5), id(tm6), id(tm7), id(tm8)}, *ts[9] = {id(ts0), id(ts1), id(ts2), id(ts3), id(ts4), id(ts5), id(ts6), id(ts7), id(ts8)};
                         tm[iteration]->publish_state(std::clamp<int32_t>(moving, 0, 100));
                         ts[iteration]->publish_state(std::clamp<int32_t>(still, 0, 100));
-                        id(radar).set_gate_threshold(iteration);   // also reads them back
+                        id(radar).set_gate_threshold(tm[iteration]);   // also reads them back
                     - delay: 500ms
     - action: radar_set_range
       variables: { max_moving_gate: int, max_still_gate: int, timeout: int }
